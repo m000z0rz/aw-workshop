@@ -10,8 +10,12 @@ permissions:
   actions: read
 engine: copilot
 tools:
-  github:
-    toolsets: [default]
+  bash: ["cat", "jq"]
+steps:
+  - name: Collect repository activity
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    run: bash .github/scripts/collect-activity.sh /tmp/gh-aw/activity.json
 safe-outputs:
   create-issue:
     title-prefix: "[daily status] "
@@ -21,16 +25,16 @@ safe-outputs:
 
 # Daily Repository Status Report
 
-Create a short, upbeat daily report on activity in `${{ github.repository }}` over the last 24 hours.
+Write a short, upbeat daily report on activity in `${{ github.repository }}` over the last 24 hours.
 
-Use the GitHub tools to gather:
+All data has already been collected for you. Read `/tmp/gh-aw/activity.json` (use `cat` or `jq`) and do not call the GitHub API. The file contains `counts`, `commits`, `pullRequests` (updated in the window), `openPullRequests`, `issues` (updated in the window), and `workflowRuns` (completed in the window). Treat `counts` as authoritative; do not recount.
 
-- Commits pushed (author, branch, one-line summary)
-- Pull requests opened, merged, or closed, and those awaiting review
-- Issues opened, closed, or commented on
-- Failed or notable workflow runs
-- New contributors, if any
+Your job is interpretation, not collection:
 
-Format the report as a GitHub issue with these sections: **Summary** (2-3 sentences), **Commits**, **Pull requests**, **Issues**, **CI health**, and **Suggested next steps**. Link to items by number. Omit empty sections.
+- Summarize what happened and what it means, grouping related work (for example, several commits that belong to one PR).
+- Call out anything needing attention: failed workflow runs, open PRs waiting on review or older than a few days, and issues with no response.
+- Suggest concrete next steps.
+
+Create one issue with these sections: **Summary** (2-3 sentences), **Commits**, **Pull requests**, **Issues**, **CI health**, and **Suggested next steps**. Link to items by number. Omit empty sections.
 
 Always create the report issue, even if there was no activity in the last 24 hours. Never call `noop` instead of creating the issue. On a quiet day, keep it short: state that no commits, pull requests, or issues were recorded, mention any open pull requests or issues that are still waiting on action, and suggest a next step.
